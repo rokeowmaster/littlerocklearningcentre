@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import FeePaymentForm from "../components/fee-payment-form";
 import PortalSignOut from "../components/portal-sign-out";
@@ -40,7 +41,7 @@ function PortalSetupMessage({ title, children }: { title: string; children: stri
   );
 }
 
-export default async function PortalPage() {
+export default function PortalPage() {
   if (!isSupabaseConfigured()) {
     return (
       <main className="portal-page">
@@ -55,6 +56,24 @@ export default async function PortalPage() {
     );
   }
 
+  return (
+    <Suspense
+      fallback={
+        <main aria-busy="true" className="portal-page">
+          <div className="portal-page-wrap">
+            <PortalSetupMessage title="Loading your family portal">
+              Please wait while we securely load your family portal.
+            </PortalSetupMessage>
+          </div>
+        </main>
+      }
+    >
+      <AuthenticatedPortal />
+    </Suspense>
+  );
+}
+
+async function AuthenticatedPortal() {
   const supabase = await createSupabaseServerClient();
   const { data: claimsData, error: claimsError } =
     await supabase.auth.getClaims();
